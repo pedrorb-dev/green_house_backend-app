@@ -65,7 +65,7 @@ class TelemetryMqttListenerTest {
             true, "tcp://localhost:1883", "test-client",
             "greenhouse/telemetry", "greenhouse/commands", 1, 15);
         return new InMemoryTelemetryStore(
-            new GreenhouseProperties(null, mqtt, null), Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC));
+            new GreenhouseProperties(null, mqtt, null, null), Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC));
     }
 
     @Test
