@@ -1,6 +1,6 @@
 # SPEC 05 — Ajuste CORS, Health enriquecido, simulador MQTT de ESP32 y test de integración E2E
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Fecha:** 2026-11-22
 > **Objetivo:** Exponer la cabecera `X-Device-Online` al cliente Expo Web vía CORS, enriquecer `GET /api/v1/health` con `deviceOnline` y `lastTelemetryAt`, añadir un simulador MQTT opcional del ESP32 (apagado por defecto) para desarrollo sin hardware y cubrir el flujo real de extremo a extremo con un test de integración de contexto completo.
 

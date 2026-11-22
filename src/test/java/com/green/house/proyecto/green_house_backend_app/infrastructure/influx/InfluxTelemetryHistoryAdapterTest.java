@@ -62,7 +62,7 @@ class InfluxTelemetryHistoryAdapterTest {
         var influx = new GreenhouseProperties.Influx(
             true, "http://localhost:8086", "token", "greenhouse", "greenhouse-telemetry");
         adapter = new InfluxTelemetryHistoryAdapter(
-            client, new GreenhouseProperties(null, null, influx), Clock.fixed(NOW, ZoneOffset.UTC));
+            client, new GreenhouseProperties(null, null, influx, null), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

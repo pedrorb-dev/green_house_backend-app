@@ -30,7 +30,6 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
 
 .agents/*
 
@@ -39,4 +38,5 @@ build/
 .AGENTS
 
 ### Local environment ###
-.env
+config.bat
+node_modules

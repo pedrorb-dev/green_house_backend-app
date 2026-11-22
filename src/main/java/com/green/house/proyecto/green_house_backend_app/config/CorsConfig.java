@@ -18,6 +18,7 @@ public class CorsConfig implements WebMvcConfigurer {
             .allowedOriginPatterns(properties.cors().allowedOriginPatterns().toArray(String[]::new))
             .allowedMethods("GET", "POST", "OPTIONS")
             .allowedHeaders("*")
+            .exposedHeaders("X-Device-Online")
             .allowCredentials(true);
     }
 }
