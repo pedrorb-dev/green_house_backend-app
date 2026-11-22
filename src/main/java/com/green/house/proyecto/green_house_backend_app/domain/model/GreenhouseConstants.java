@@ -13,6 +13,9 @@ public final class GreenhouseConstants {
     public static final int SOIL_RAW_WET = 0;
     public static final int DEFAULT_TARGET_PCT = 65;
     public static final int DEFAULT_HYSTERESIS_PCT = 10;
+    public static final int TARGET_MIN_PCT = 10;
+    public static final int TARGET_MAX_PCT = 95;
+    public static final int HYSTERESIS_MIN_PCT = 1;
     public static final int DAY_HOURS = 13;
     public static final int NIGHT_HOURS = 11;
     public static final int PROXIMITY_THRESHOLD_CM = 10;
