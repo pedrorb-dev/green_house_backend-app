@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.util.List;
 
 @ConfigurationProperties(prefix = "greenhouse")
-public record GreenhouseProperties(Cors cors, Mqtt mqtt) {
+public record GreenhouseProperties(Cors cors, Mqtt mqtt, Influx influx) {
 
     public record Cors(List<String> allowedOriginPatterns) {}
 
@@ -17,5 +17,13 @@ public record GreenhouseProperties(Cors cors, Mqtt mqtt) {
         String commandsTopic,
         int qos,
         int staleThresholdSec
+    ) {}
+
+    public record Influx(
+        boolean enabled,
+        String url,
+        String token,
+        String org,
+        String bucket
     ) {}
 }

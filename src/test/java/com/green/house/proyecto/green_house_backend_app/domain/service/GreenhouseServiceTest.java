@@ -2,18 +2,23 @@ package com.green.house.proyecto.green_house_backend_app.domain.service;
 
 import com.green.house.proyecto.green_house_backend_app.domain.model.CommandDTO;
 import com.green.house.proyecto.green_house_backend_app.domain.model.GateMode;
+import com.green.house.proyecto.green_house_backend_app.domain.model.HistoryRange;
 import com.green.house.proyecto.green_house_backend_app.domain.model.PhotoperiodState;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetFanPwm;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetGateMode;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetLightPwm;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetThresholds;
 import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryDTO;
+import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryHistoryPoint;
 import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetrySnapshot;
 import com.green.house.proyecto.green_house_backend_app.domain.model.WaterPump;
 import com.green.house.proyecto.green_house_backend_app.domain.port.CommandPublisher;
+import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryHistoryPort;
 import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryStore;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,7 +34,7 @@ class GreenhouseServiceTest {
         TelemetryDTO telemetry = telemetry(false, 0);
         FakeTelemetryStore store = new FakeTelemetryStore(Optional.of(telemetry), true);
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(store, publisher);
+        GreenhouseService service = service(store, publisher);
 
         TelemetryDTO result = service.getTelemetry();
 
@@ -38,7 +43,7 @@ class GreenhouseServiceTest {
 
     @Test
     void getTelemetryThrowsWhenStoreEmpty() {
-        GreenhouseService service = new GreenhouseService(
+        GreenhouseService service = service(
             new FakeTelemetryStore(Optional.empty(), false),
             new FakeCommandPublisher());
 
@@ -47,10 +52,10 @@ class GreenhouseServiceTest {
 
     @Test
     void isDeviceOnlineDelegatesToStore() {
-        GreenhouseService online = new GreenhouseService(
+        GreenhouseService online = service(
             new FakeTelemetryStore(Optional.empty(), true),
             new FakeCommandPublisher());
-        GreenhouseService offline = new GreenhouseService(
+        GreenhouseService offline = service(
             new FakeTelemetryStore(Optional.empty(), false),
             new FakeCommandPublisher());
 
@@ -61,7 +66,7 @@ class GreenhouseServiceTest {
     @Test
     void setFanPwmClampsLowAndPublishesNormalizedCommand() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(emptyStore(), publisher);
+        GreenhouseService service = service(emptyStore(), publisher);
 
         CommandDTO result = service.applyCommand(new SetFanPwm(200));
 
@@ -72,7 +77,7 @@ class GreenhouseServiceTest {
     @Test
     void setFanPwmClampsHighAndPublishesNormalizedCommand() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(emptyStore(), publisher);
+        GreenhouseService service = service(emptyStore(), publisher);
 
         CommandDTO result = service.applyCommand(new SetFanPwm(255));
 
@@ -83,11 +88,11 @@ class GreenhouseServiceTest {
     @Test
     void setLightPwmClampsLowAndHigh() {
         FakeCommandPublisher lowPublisher = new FakeCommandPublisher();
-        GreenhouseService lowService = new GreenhouseService(emptyStore(), lowPublisher);
+        GreenhouseService lowService = service(emptyStore(), lowPublisher);
         CommandDTO lowResult = lowService.applyCommand(new SetLightPwm(-10));
 
         FakeCommandPublisher highPublisher = new FakeCommandPublisher();
-        GreenhouseService highService = new GreenhouseService(emptyStore(), highPublisher);
+        GreenhouseService highService = service(emptyStore(), highPublisher);
         CommandDTO highResult = highService.applyCommand(new SetLightPwm(300));
 
         assertEquals(new SetLightPwm(0), lowResult);
@@ -99,7 +104,7 @@ class GreenhouseServiceTest {
     @Test
     void waterPumpRejectedWhenPumpActive() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(
+        GreenhouseService service = service(
             new FakeTelemetryStore(Optional.of(telemetry(true, 0)), true),
             publisher);
 
@@ -110,7 +115,7 @@ class GreenhouseServiceTest {
     @Test
     void waterPumpRejectedWhenCooldownRemaining() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(
+        GreenhouseService service = service(
             new FakeTelemetryStore(Optional.of(telemetry(false, 12)), true),
             publisher);
 
@@ -121,7 +126,7 @@ class GreenhouseServiceTest {
     @Test
     void waterPumpPublishedWhenSnapshotAllowsIt() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(
+        GreenhouseService service = service(
             new FakeTelemetryStore(Optional.of(telemetry(false, 0)), true),
             publisher);
         WaterPump command = new WaterPump();
@@ -135,7 +140,7 @@ class GreenhouseServiceTest {
     @Test
     void waterPumpPublishedWhenStoreEmpty() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(emptyStore(), publisher);
+        GreenhouseService service = service(emptyStore(), publisher);
         WaterPump command = new WaterPump();
 
         CommandDTO result = service.applyCommand(command);
@@ -146,7 +151,7 @@ class GreenhouseServiceTest {
 
     @Test
     void setThresholdsRejectsTargetOutOfRange() {
-        GreenhouseService service = new GreenhouseService(emptyStore(), new FakeCommandPublisher());
+        GreenhouseService service = service(emptyStore(), new FakeCommandPublisher());
 
         assertThrows(InvalidCommandException.class,
             () -> service.applyCommand(new SetThresholds(9, 5)));
@@ -156,7 +161,7 @@ class GreenhouseServiceTest {
 
     @Test
     void setThresholdsRejectsHysteresisOutOfRange() {
-        GreenhouseService service = new GreenhouseService(emptyStore(), new FakeCommandPublisher());
+        GreenhouseService service = service(emptyStore(), new FakeCommandPublisher());
 
         assertThrows(InvalidCommandException.class,
             () -> service.applyCommand(new SetThresholds(65, 0)));
@@ -167,7 +172,7 @@ class GreenhouseServiceTest {
     @Test
     void setThresholdsPublishesValidCommand() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(emptyStore(), publisher);
+        GreenhouseService service = service(emptyStore(), publisher);
         SetThresholds command = new SetThresholds(65, 10);
 
         CommandDTO result = service.applyCommand(command);
@@ -179,11 +184,39 @@ class GreenhouseServiceTest {
     @Test
     void setGateModeRejectsNullValue() {
         FakeCommandPublisher publisher = new FakeCommandPublisher();
-        GreenhouseService service = new GreenhouseService(emptyStore(), publisher);
+        GreenhouseService service = service(emptyStore(), publisher);
 
         assertThrows(InvalidCommandException.class,
             () -> service.applyCommand(new SetGateMode(null)));
         assertEquals(null, publisher.lastPublished);
+    }
+
+    @Test
+    void getHistoryDelegatesWithTheParsedRange() {
+        List<TelemetryHistoryPoint> points = List.of(
+            new TelemetryHistoryPoint(Instant.EPOCH, 25.4, 60.0, 62.0, 128, 235));
+        FakeTelemetryHistoryPort historyPort = new FakeTelemetryHistoryPort(points);
+        GreenhouseService service = new GreenhouseService(
+            emptyStore(), new FakeCommandPublisher(), historyPort);
+
+        for (String label : List.of("1h", "6h", "24h", "7d")) {
+            assertSame(points, service.getHistory(label), label);
+            assertEquals(HistoryRange.fromLabel(label).orElseThrow(), historyPort.lastRange, label);
+        }
+    }
+
+    @Test
+    void getHistoryRejectsInvalidRange() {
+        FakeTelemetryHistoryPort historyPort = new FakeTelemetryHistoryPort();
+        GreenhouseService service = new GreenhouseService(
+            emptyStore(), new FakeCommandPublisher(), historyPort);
+
+        assertThrows(InvalidCommandException.class, () -> service.getHistory("99d"));
+        assertEquals(null, historyPort.lastRange);
+    }
+
+    private static GreenhouseService service(TelemetryStore store, CommandPublisher publisher) {
+        return new GreenhouseService(store, publisher, new FakeTelemetryHistoryPort());
     }
 
     private static FakeTelemetryStore emptyStore() {
@@ -210,6 +243,31 @@ class GreenhouseServiceTest {
             65,
             10
         );
+    }
+
+    private static final class FakeTelemetryHistoryPort implements TelemetryHistoryPort {
+
+        private final List<TelemetryHistoryPoint> points;
+        private HistoryRange lastRange;
+
+        private FakeTelemetryHistoryPort() {
+            this(List.of());
+        }
+
+        private FakeTelemetryHistoryPort(List<TelemetryHistoryPoint> points) {
+            this.points = points;
+        }
+
+        @Override
+        public void record(TelemetryDTO telemetry) {
+            // no necesario en este test
+        }
+
+        @Override
+        public List<TelemetryHistoryPoint> queryHistory(HistoryRange range) {
+            this.lastRange = range;
+            return points;
+        }
     }
 
     private static final class FakeTelemetryStore implements TelemetryStore {

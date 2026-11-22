@@ -1,6 +1,6 @@
 # SPEC 04 — Persistencia histórica de telemetría con InfluxDB 2.7 y endpoint de historial
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Fecha:** 2026-11-22
 > **Objetivo:** Persistir cada lectura de telemetría MQTT en InfluxDB 2.7 de forma resiliente (un fallo de InfluxDB no interrumpe la telemetría en memoria) y exponer `GET /api/v1/greenhouse/telemetry/history` con agregación temporal por ventanas (`1h`, `6h`, `24h`, `7d`) listas para las gráficas del frontend.
 
@@ -545,21 +545,21 @@ Verificación esperada: el paso 4 devuelve al menos una fila con la measurement 
 
 ## Criterios de aceptación
 
-- [ ] `.\mvnw.cmd clean compile` termina sin errores.
-- [ ] `.\mvnw.cmd test` termina en verde con Docker/InfluxDB apagado (`greenhouse.influx.enabled=false`).
-- [ ] `pom.xml` declara `com.influxdb:influxdb-client-java:7.2.0`.
-- [ ] `GreenhouseProperties` expone `greenhouse.influx.*` con 5 campos; `application.yml` fija los defaults (`enabled:true`, `url`, `token`, `org:greenhouse`, `bucket:greenhouse-telemetry`) y todos son sobreescribibles por variable de entorno.
-- [ ] `HistoryRange` tiene las 4 ventanas `ONE_HOUR("1h","-1h","1m")`, `SIX_HOURS("6h","-6h","5m")`, `TWENTY_FOUR_HOURS("24h","-24h","15m")`, `SEVEN_DAYS("7d","-7d","1h")`.
-- [ ] `TelemetryHistoryPoint` tiene `timestamp`, `temperatureC`, `humidityPct`, `soilMoisturePct` (Double), `lightPwm`, `fanPwm` (Integer).
-- [ ] `TelemetryHistoryPort` declara `record(TelemetryDTO)` y `queryHistory(HistoryRange)`.
-- [ ] `InfluxTelemetryHistoryAdapter.record` construye un `Point` con measurement `greenhouse_telemetry`, tags `photoperiodState`/`gateMode` y los 15 fields numéricos/booleanos, con timestamp `clock.instant()` en `WritePrecision.MS`.
-- [ ] `InfluxTelemetryHistoryAdapter.record` **no** lanza excepción cuando `writePoint` falla (registra `log.warn`); la telemetría en memoria no se ve afectada.
-- [ ] `InfluxTelemetryHistoryAdapter.queryHistory` ejecuta la consulta Flux (filtro por measurement **y por los 5 campos numéricos antes de `aggregateWindow`**, `range`, `aggregateWindow`, `group`, `pivot`) y devuelve `List<TelemetryHistoryPoint>` ordenada por `timestamp`; un fallo del motor lanza `HistoryQueryException`.
-- [ ] Con `greenhouse.influx.enabled=false`, `NoOpTelemetryHistoryAdapter` está activo (`record` no-op, `queryHistory` devuelve `List.of()`) y el contexto arranca.
-- [ ] `TelemetryMqttListener` invoca `TelemetryHistoryPort.record(telemetry)` tras `TelemetryStore.save(telemetry)`.
-- [ ] `GreenhouseService.getHistory("1h"|"6h"|"24h"|"7d")` delega con el `HistoryRange` correcto; `getHistory("99d")` lanza `InvalidCommandException`.
-- [ ] `GET /api/v1/greenhouse/telemetry/history` responde `200` con `List<TelemetryHistoryPoint>`; `range=99d` responde `400`; un fallo de InfluxDB responde `502` `INFLUX_QUERY_ERROR` (formato `ErrorResponse` uniforme).
-- [ ] Documentación del flujo manual E2E con `mosquitto_pub`, `influx query` y `curl.exe .../history?range=1h` presente en esta spec.
+- [x] `.\mvnw.cmd clean compile` termina sin errores.
+- [x] `.\mvnw.cmd test` termina en verde con Docker/InfluxDB apagado (`greenhouse.influx.enabled=false`).
+- [x] `pom.xml` declara `com.influxdb:influxdb-client-java:7.2.0`.
+- [x] `GreenhouseProperties` expone `greenhouse.influx.*` con 5 campos; `application.yml` fija los defaults (`enabled:true`, `url`, `token`, `org:greenhouse`, `bucket:greenhouse-telemetry`) y todos son sobreescribibles por variable de entorno.
+- [x] `HistoryRange` tiene las 4 ventanas `ONE_HOUR("1h","-1h","1m")`, `SIX_HOURS("6h","-6h","5m")`, `TWENTY_FOUR_HOURS("24h","-24h","15m")`, `SEVEN_DAYS("7d","-7d","1h")`.
+- [x] `TelemetryHistoryPoint` tiene `timestamp`, `temperatureC`, `humidityPct`, `soilMoisturePct` (Double), `lightPwm`, `fanPwm` (Integer).
+- [x] `TelemetryHistoryPort` declara `record(TelemetryDTO)` y `queryHistory(HistoryRange)`.
+- [x] `InfluxTelemetryHistoryAdapter.record` construye un `Point` con measurement `greenhouse_telemetry`, tags `photoperiodState`/`gateMode` y los 15 fields numéricos/booleanos, con timestamp `clock.instant()` en `WritePrecision.MS`.
+- [x] `InfluxTelemetryHistoryAdapter.record` **no** lanza excepción cuando `writePoint` falla (registra `log.warn`); la telemetría en memoria no se ve afectada.
+- [x] `InfluxTelemetryHistoryAdapter.queryHistory` ejecuta la consulta Flux (filtro por measurement **y por los 5 campos numéricos antes de `aggregateWindow`**, `range`, `aggregateWindow`, `group`, `pivot`) y devuelve `List<TelemetryHistoryPoint>` ordenada por `timestamp`; un fallo del motor lanza `HistoryQueryException`.
+- [x] Con `greenhouse.influx.enabled=false`, `NoOpTelemetryHistoryAdapter` está activo (`record` no-op, `queryHistory` devuelve `List.of()`) y el contexto arranca.
+- [x] `TelemetryMqttListener` invoca `TelemetryHistoryPort.record(telemetry)` tras `TelemetryStore.save(telemetry)`.
+- [x] `GreenhouseService.getHistory("1h"|"6h"|"24h"|"7d")` delega con el `HistoryRange` correcto; `getHistory("99d")` lanza `InvalidCommandException`.
+- [x] `GET /api/v1/greenhouse/telemetry/history` responde `200` con `List<TelemetryHistoryPoint>`; `range=99d` responde `400`; un fallo de InfluxDB responde `502` `INFLUX_QUERY_ERROR` (formato `ErrorResponse` uniforme).
+- [x] Documentación del flujo manual E2E con `mosquitto_pub`, `influx query` y `curl.exe .../history?range=1h` presente en esta spec.
 
 ## Decisiones tomadas y descartadas
 

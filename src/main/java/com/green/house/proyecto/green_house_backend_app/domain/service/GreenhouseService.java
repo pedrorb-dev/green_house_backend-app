@@ -2,25 +2,34 @@ package com.green.house.proyecto.green_house_backend_app.domain.service;
 
 import com.green.house.proyecto.green_house_backend_app.domain.model.CommandDTO;
 import com.green.house.proyecto.green_house_backend_app.domain.model.GreenhouseConstants;
+import com.green.house.proyecto.green_house_backend_app.domain.model.HistoryRange;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetFanPwm;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetGateMode;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetLightPwm;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetThresholds;
 import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryDTO;
+import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryHistoryPoint;
 import com.green.house.proyecto.green_house_backend_app.domain.model.WaterPump;
 import com.green.house.proyecto.green_house_backend_app.domain.port.CommandPublisher;
+import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryHistoryPort;
 import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryStore;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class GreenhouseService {
 
     private final TelemetryStore telemetryStore;
     private final CommandPublisher commandPublisher;
+    private final TelemetryHistoryPort telemetryHistoryPort;
 
-    public GreenhouseService(TelemetryStore telemetryStore, CommandPublisher commandPublisher) {
+    public GreenhouseService(TelemetryStore telemetryStore,
+                             CommandPublisher commandPublisher,
+                             TelemetryHistoryPort telemetryHistoryPort) {
         this.telemetryStore = telemetryStore;
         this.commandPublisher = commandPublisher;
+        this.telemetryHistoryPort = telemetryHistoryPort;
     }
 
     public TelemetryDTO getTelemetry() {
@@ -30,6 +39,13 @@ public class GreenhouseService {
 
     public boolean isDeviceOnline() {
         return telemetryStore.isOnline();
+    }
+
+    public List<TelemetryHistoryPoint> getHistory(String rawRange) {
+        HistoryRange range = HistoryRange.fromLabel(rawRange)
+            .orElseThrow(() -> new InvalidCommandException(
+                "range inválido: " + rawRange + " (valores válidos: 1h, 6h, 24h, 7d)"));
+        return telemetryHistoryPort.queryHistory(range);
     }
 
     public CommandDTO applyCommand(CommandDTO command) {

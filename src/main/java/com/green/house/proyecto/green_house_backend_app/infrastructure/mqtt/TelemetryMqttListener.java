@@ -1,6 +1,7 @@
 package com.green.house.proyecto.green_house_backend_app.infrastructure.mqtt;
 
 import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryDTO;
+import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryHistoryPort;
 import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,10 +17,13 @@ public class TelemetryMqttListener {
 
     private final JsonMapper jsonMapper;
     private final TelemetryStore telemetryStore;
+    private final TelemetryHistoryPort telemetryHistoryPort;
 
-    public TelemetryMqttListener(JsonMapper jsonMapper, TelemetryStore telemetryStore) {
+    public TelemetryMqttListener(JsonMapper jsonMapper, TelemetryStore telemetryStore,
+                                 TelemetryHistoryPort telemetryHistoryPort) {
         this.jsonMapper = jsonMapper;
         this.telemetryStore = telemetryStore;
+        this.telemetryHistoryPort = telemetryHistoryPort;
     }
 
     @ServiceActivator(inputChannel = MqttConfig.MQTT_INPUT_CHANNEL)
@@ -27,6 +31,7 @@ public class TelemetryMqttListener {
         try {
             TelemetryDTO telemetry = jsonMapper.readValue(payload, TelemetryDTO.class);
             telemetryStore.save(telemetry);
+            telemetryHistoryPort.record(telemetry);
         } catch (JacksonException e) {
             // JSON truncado/inválido del ESP32: se registra y se descarta sin romper el adaptador.
             log.warn("Descartando telemetría con JSON inválido: {}", e.getMessage());

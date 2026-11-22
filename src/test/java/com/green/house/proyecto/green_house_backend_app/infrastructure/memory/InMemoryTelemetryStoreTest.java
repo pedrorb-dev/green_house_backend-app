@@ -37,7 +37,7 @@ class InMemoryTelemetryStoreTest {
         var mqtt = new GreenhouseProperties.Mqtt(
             true, "tcp://localhost:1883", "test-client",
             "greenhouse/telemetry", "greenhouse/commands", 1, STALE_THRESHOLD_SEC);
-        return new InMemoryTelemetryStore(new GreenhouseProperties(null, mqtt), clock);
+        return new InMemoryTelemetryStore(new GreenhouseProperties(null, mqtt, null), clock);
     }
 
     @Test

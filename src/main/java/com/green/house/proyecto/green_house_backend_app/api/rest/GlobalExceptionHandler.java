@@ -3,6 +3,7 @@ package com.green.house.proyecto.green_house_backend_app.api.rest;
 import com.green.house.proyecto.green_house_backend_app.domain.service.CommandRejectedException;
 import com.green.house.proyecto.green_house_backend_app.domain.service.InvalidCommandException;
 import com.green.house.proyecto.green_house_backend_app.domain.service.TelemetryNotAvailableException;
+import com.green.house.proyecto.green_house_backend_app.infrastructure.influx.HistoryQueryException;
 import com.green.house.proyecto.green_house_backend_app.infrastructure.mqtt.MqttPublishException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -50,5 +51,11 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorResponse> handleMqttPublish(MqttPublishException ex) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
             .body(new ErrorResponse("MQTT_PUBLISH_ERROR", ex.getMessage(), Instant.now()));
+    }
+
+    @ExceptionHandler(HistoryQueryException.class)
+    ResponseEntity<ErrorResponse> handleHistoryQuery(HistoryQueryException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+            .body(new ErrorResponse("INFLUX_QUERY_ERROR", ex.getMessage(), Instant.now()));
     }
 }

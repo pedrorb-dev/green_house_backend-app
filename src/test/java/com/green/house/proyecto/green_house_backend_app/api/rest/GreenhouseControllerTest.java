@@ -4,13 +4,18 @@ import com.green.house.proyecto.green_house_backend_app.domain.model.GateMode;
 import com.green.house.proyecto.green_house_backend_app.domain.model.PhotoperiodState;
 import com.green.house.proyecto.green_house_backend_app.domain.model.SetFanPwm;
 import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryDTO;
+import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryHistoryPoint;
 import com.green.house.proyecto.green_house_backend_app.domain.service.CommandRejectedException;
 import com.green.house.proyecto.green_house_backend_app.domain.service.GreenhouseService;
 import com.green.house.proyecto.green_house_backend_app.domain.service.InvalidCommandException;
 import com.green.house.proyecto.green_house_backend_app.domain.service.TelemetryNotAvailableException;
+import com.green.house.proyecto.green_house_backend_app.infrastructure.influx.HistoryQueryException;
 import com.green.house.proyecto.green_house_backend_app.infrastructure.mqtt.MqttPublishException;
 import com.green.house.proyecto.green_house_backend_app.config.GreenhouseProperties;
 import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -137,6 +142,41 @@ class GreenhouseControllerTest {
                 .content("{\"type\":\"SET_GATE_MODE\",\"value\":null}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.error").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void getHistoryReturnsPointList() throws Exception {
+        when(greenhouseService.getHistory("1h")).thenReturn(List.of(
+            new TelemetryHistoryPoint(
+                Instant.parse("2026-11-22T10:00:00Z"), 25.4, 60.0, 62.0, 128, 235)));
+
+        mockMvc.perform(get("/api/v1/greenhouse/telemetry/history"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].temperatureC").value(25.4))
+            .andExpect(jsonPath("$[0].soilMoisturePct").value(62.0))
+            .andExpect(jsonPath("$[0].lightPwm").value(128))
+            .andExpect(jsonPath("$[0].fanPwm").value(235));
+    }
+
+    @Test
+    void getHistoryReturns400ForInvalidRange() throws Exception {
+        when(greenhouseService.getHistory("99d"))
+            .thenThrow(new InvalidCommandException("range inválido: 99d"));
+
+        mockMvc.perform(get("/api/v1/greenhouse/telemetry/history").param("range", "99d"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("INVALID_COMMAND"));
+    }
+
+    @Test
+    void getHistoryReturns502WhenInfluxQueryFails() throws Exception {
+        when(greenhouseService.getHistory("1h"))
+            .thenThrow(new HistoryQueryException("influx down", new RuntimeException("cause")));
+
+        mockMvc.perform(get("/api/v1/greenhouse/telemetry/history").param("range", "1h"))
+            .andExpect(status().isBadGateway())
+            .andExpect(jsonPath("$.error").value("INFLUX_QUERY_ERROR"));
     }
 
     private static TelemetryDTO telemetry() {

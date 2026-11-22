@@ -4,13 +4,18 @@ import com.green.house.proyecto.green_house_backend_app.config.GreenhousePropert
 import com.green.house.proyecto.green_house_backend_app.domain.model.PhotoperiodState;
 import com.green.house.proyecto.green_house_backend_app.domain.model.GateMode;
 import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryDTO;
+import com.green.house.proyecto.green_house_backend_app.domain.model.TelemetryHistoryPoint;
+import com.green.house.proyecto.green_house_backend_app.domain.port.TelemetryHistoryPort;
 import com.green.house.proyecto.green_house_backend_app.infrastructure.memory.InMemoryTelemetryStore;
+import com.green.house.proyecto.green_house_backend_app.domain.model.HistoryRange;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -51,24 +56,27 @@ class TelemetryMqttListenerTest {
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final InMemoryTelemetryStore store = newStore();
-    private final TelemetryMqttListener listener = new TelemetryMqttListener(jsonMapper, store);
+    private final FakeTelemetryHistoryPort historyPort = new FakeTelemetryHistoryPort();
+    private final TelemetryMqttListener listener =
+        new TelemetryMqttListener(jsonMapper, store, historyPort);
 
     private static InMemoryTelemetryStore newStore() {
         var mqtt = new GreenhouseProperties.Mqtt(
             true, "tcp://localhost:1883", "test-client",
             "greenhouse/telemetry", "greenhouse/commands", 1, 15);
         return new InMemoryTelemetryStore(
-            new GreenhouseProperties(null, mqtt), Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC));
+            new GreenhouseProperties(null, mqtt, null), Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC));
     }
 
     @Test
-    void validJsonUpdatesTheStore() {
+    void validJsonUpdatesTheStoreAndRecordsHistory() {
         listener.onTelemetry(VALID_JSON);
 
         var snapshot = store.getLatestSnapshot().orElseThrow();
         assertAll(
             () -> assertEquals(EXPECTED, snapshot.telemetry()),
-            () -> assertEquals(Instant.parse("2026-11-22T10:00:00Z"), snapshot.receivedAt())
+            () -> assertEquals(Instant.parse("2026-11-22T10:00:00Z"), snapshot.receivedAt()),
+            () -> assertEquals(List.of(EXPECTED), historyPort.recorded)
         );
     }
 
@@ -81,7 +89,8 @@ class TelemetryMqttListenerTest {
 
         assertAll(
             () -> assertEquals(before, store.getLatestSnapshot().orElseThrow()),
-            () -> assertTrue(store.isOnline())
+            () -> assertTrue(store.isOnline()),
+            () -> assertEquals(List.of(EXPECTED), historyPort.recorded)
         );
     }
 
@@ -89,6 +98,24 @@ class TelemetryMqttListenerTest {
     void corruptJsonOnEmptyStoreDoesNotThrow() {
         assertDoesNotThrow(() -> listener.onTelemetry("no es json"));
 
-        assertTrue(store.getLatestSnapshot().isEmpty());
+        assertAll(
+            () -> assertTrue(store.getLatestSnapshot().isEmpty()),
+            () -> assertTrue(historyPort.recorded.isEmpty())
+        );
+    }
+
+    private static final class FakeTelemetryHistoryPort implements TelemetryHistoryPort {
+
+        private final List<TelemetryDTO> recorded = new ArrayList<>();
+
+        @Override
+        public void record(TelemetryDTO telemetry) {
+            recorded.add(telemetry);
+        }
+
+        @Override
+        public List<TelemetryHistoryPoint> queryHistory(HistoryRange range) {
+            return List.of();
+        }
     }
 }

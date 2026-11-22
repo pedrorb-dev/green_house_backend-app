@@ -5,7 +5,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
-@TestPropertySource(properties = "greenhouse.mqtt.enabled=false")
+@TestPropertySource(properties = {
+    "greenhouse.mqtt.enabled=false",
+    "greenhouse.influx.enabled=false"
+})
 class GreenHouseBackendAppApplicationTests {
 
 	@Test
