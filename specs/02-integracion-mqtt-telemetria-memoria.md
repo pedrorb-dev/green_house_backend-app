@@ -61,7 +61,7 @@ pom.xml                                        # MODIFICADO — +spring-integrat
 </dependency>
 ```
 
-Sin `<version>`: la gestiona el BOM de `spring-boot-starter-parent` (igual que `spring-integration-http`). La dependencia trae transitivamente el cliente Paho v3 (`org.eclipse.paho.client.mqttv3`).
+Sin `<version>`: la gestiona el BOM de `spring-boot-starter-parent` (igual que `spring-integration-http`). **Corrección (2026-11-22):** en `spring-integration-mqtt:7.2.0` el cliente Paho v3 es `optional=true`, por lo que **no** llega transitivamente; se declara explícitamente `org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5` (misma versión que figura en el POM de `spring-integration-mqtt:7.2.0`). El BOM de Boot 4.2.0 no gestiona esa versión.
 
 ### Jackson 3 (pitfall crítico, verificado en SPEC 01)
 

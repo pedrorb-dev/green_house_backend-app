@@ -9,3 +9,11 @@ greenhouse:
       - http://localhost:8082
       - http://192.168.*.*:*
       - http://10.*.*.*:*
+  mqtt:
+    enabled: true
+    broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+    client-id: greenhouse-backend
+    telemetry-topic: greenhouse/telemetry
+    commands-topic: greenhouse/commands
+    qos: 1
+    stale-threshold-sec: 15
