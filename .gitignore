@@ -37,3 +37,6 @@ build/
 .specs/*
 
 .AGENTS
+
+### Local environment ###
+.env

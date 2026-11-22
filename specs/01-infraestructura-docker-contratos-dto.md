@@ -1,6 +1,6 @@
 # SPEC 01 — Infraestructura Docker, estructura base Spring Boot y contratos DTO
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Fecha:** 2026-11-22
 > **Objetivo:** Establecer la infraestructura Docker local (Mosquitto + InfluxDB), la estructura modular base del paquete Spring Boot y los contratos DTO (`TelemetryDTO`, `CommandDTO`, `GreenhouseConstants`) con paridad estricta con el frontend y el ESP32, más el health check `GET /api/v1/health`.
 
